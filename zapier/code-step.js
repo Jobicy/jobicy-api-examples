@@ -1,14 +1,14 @@
 const settings = typeof inputData === "object" && inputData ? inputData : {};
-const count = Number.parseInt(settings.count || "50", 10);
+const count = Number(settings.count || "50");
 
-if (!Number.isInteger(count) || count < 1 || count > 200) {
-  throw new Error("count must be an integer between 1 and 200");
+if (!Number.isInteger(count) || count < 1 || count > 100) {
+  throw new Error("count must be an integer between 1 and 100");
 }
 
 const endpoint = new URL("https://jobicy.com/api/jobs");
 endpoint.searchParams.set("count", String(count));
 
-for (const key of ["geo", "industry", "tag"]) {
+for (const key of ["geo", "industry", "tag", "level", "type", "employer", "order"]) {
   if (String(settings[key] || "").trim()) {
     endpoint.searchParams.set(key, String(settings[key]).trim());
   }
@@ -84,6 +84,10 @@ for (const job of payload.jobs) {
     id,
     title: job.jobTitle || "Remote opportunity",
     company: job.companyName || "Company not specified",
+    company_slug: job.companySlug || "",
+    expiry_date: job.expiryDate || "",
+    level_slugs: Array.isArray(job.jobLevelSlugs) ? job.jobLevelSlugs : [],
+    type_slugs: Array.isArray(job.jobTypeSlugs) ? job.jobTypeSlugs : [],
     location: job.jobGeo || "Location not specified",
     excerpt: job.jobExcerpt || "",
     salary_min: job.salaryMin ?? "",

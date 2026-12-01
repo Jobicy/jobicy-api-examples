@@ -26,6 +26,10 @@ final class Jobicy_Remote_Jobs_Shortcode
             'geo' => '',
             'industry' => '',
             'tag' => '',
+            'level' => '',
+            'type' => '',
+            'employer' => '',
+            'order' => 'newest',
         ], (array) $attributes, 'jobicy_jobs');
 
         $filters = [
@@ -33,6 +37,10 @@ final class Jobicy_Remote_Jobs_Shortcode
             'geo' => sanitize_key($attributes['geo']),
             'industry' => sanitize_key($attributes['industry']),
             'tag' => sanitize_text_field($attributes['tag']),
+            'level' => sanitize_text_field($attributes['level']),
+            'type' => sanitize_text_field($attributes['type']),
+            'employer' => sanitize_text_field($attributes['employer']),
+            'order' => sanitize_text_field($attributes['order']),
         ];
 
         wp_enqueue_style('jobicy-remote-jobs-widget', $this->stylesheet, [], '1.0.0');

@@ -12,7 +12,22 @@ Production-ready examples for integrating Jobicy remote jobs into websites, appl
 - [MCP endpoint](https://jobicy.com/mcp)
 - [Official API, RSS, and MCP documentation](https://jobicy.com/jobs-rss-feed)
 
-The public jobs API accepts `count` from 1 through 200, plus optional `geo`, `industry`, `tag`, and `cursor` query parameters. The server default is 200; these examples request smaller pages explicitly. Successful responses contain a `jobs` array. Discover valid current filter slugs with [`?get=locations`](https://jobicy.com/api/jobs?get=locations) and [`?get=industries`](https://jobicy.com/api/jobs?get=industries).
+The public jobs API accepts `count` from 1 through 100, plus optional `geo`, `industry`, `tag`, `level`, `type`, `employer`, `order`, and `cursor` query parameters. The server default is 100; these examples request smaller pages explicitly. Successful responses contain a `jobs` array. Discover valid current filter slugs with [`?get=locations`](https://jobicy.com/api/jobs?get=locations) and [`?get=industries`](https://jobicy.com/api/jobs?get=industries).
+
+## API 2.4.1 filters and fields
+
+REST requests support `level`, `type`, `employer`, and `order` alongside `geo`, `industry`, `tag`, and `cursor`.
+
+- `level`: `director`, `entry-level`, `junior`, `midweight`, `senior`.
+- `type`: `contract`, `full-time`, `internship`, `part-time`.
+- `employer`: the stable `companySlug` returned by a job, with up to ten comma-separated alternatives.
+- `order`: `newest`, `match` (requires `tag`), `title-az`, `title-za`.
+
+Comma-separated alternatives within a filter use OR; different filters use AND. Matching levels/types is exact; unsupported values reject the whole request with HTTP 400. `tag` accepts 2–70 characters. Find dictionaries with `get=locations`, `get=industries`, `get=levels`, and `get=types`.
+
+Jobs include `companySlug`, `expiryDate` (UTC ISO 8601 or null), `jobLevelSlugs`, and `jobTypeSlugs`. A scheduled expiry is not a guarantee that a job remains open until then. Check stored IDs with the free batch status endpoint.
+
+`GET /api/jobs?jobId=ID` returns one full active job in the normal `jobs` envelope, independent of the feed's seven-day window and three-hour delay. Use it without feed filters, count, cursor or get. HTTP 410 means closed; HTTP 404 means unknown/unavailable. Do not treat unknown as closed. See the [complete contract](https://github.com/Jobicy/remote-jobs-api).
 
 ## Standalone integration projects
 
@@ -41,6 +56,7 @@ The examples below remain available for learning and existing integrations. For 
 
 | Integration | Technology | Setup | Use case |
 | --- | --- | --- | --- |
+| [REST recipes](./rest-api/) | cURL, PHP, HTTP | Easy | Use filters, taxonomies, and full single-job lookup |
 | [Telegram Bot](./telegram-bot/) | Node.js | Easy | Publish matching jobs to a Telegram channel |
 | [Discord Bot](./discord-bot/) | Node.js, incoming webhook | Easy | Send new jobs to a Discord community |
 | [Slack Bot](./slack-bot/) | Node.js, incoming webhook | Easy | Deliver formatted job alerts to Slack |
@@ -91,14 +107,14 @@ python examples/search_jobs.py
 
 ## Cursor pagination
 
-The REST feed contains jobs published within the last **seven days**, newest first. `count` is a page size, not a limit on the entire feed. There is no separate 1,000-job cap.
+The REST feed contains jobs published within a **seven-day** publication window, with a **three-hour delay** and newest-first ordering by default. `count` is a page size, not a limit on the entire feed. There is no separate 1,000-job cap.
 
 1. Start with no `cursor`, for example `?count=100&geo=usa`.
 2. Process the `jobs` array and read `nextCursor` and `hasMore`.
-3. When `nextCursor` is a string, pass it unchanged as `cursor` in the next request. Use URL encoding and retain the same `geo`, `industry`, and `tag` filters.
+3. When `nextCursor` is a string, pass it unchanged as `cursor` in the next request. Use URL encoding and retain all effective filters and the same `order`.
 4. Stop when `nextCursor` is `null` and `hasMore` is `false`. Do not stop just because a page is short or local filtering produced no matches.
 
-Treat the cursor as opaque. It expires 24 hours after a traversal starts. HTTP 400 for an expired, invalid, or filter-mismatched cursor requires a fresh traversal without a cursor; retain delivered job IDs to avoid reposting. New jobs published after a traversal starts appear in a subsequent fresh traversal. The seven-day lower boundary keeps moving, so this feed is not an archival export.
+Treat the cursor as opaque. It expires 24 hours after a traversal starts. HTTP 400 for an expired, invalid, or filter-mismatched cursor requires a fresh traversal without a cursor; retain delivered job IDs to avoid reposting. New jobs published after a traversal starts appear in a subsequent fresh traversal. Both publication boundaries are fixed at traversal start; this feed is not an archival export. Changes to ordering fields can still move a job between pages, so deduplicate IDs.
 
 Node.js and Python provide page methods and full-feed iterators. Bots traverse all pages before establishing a baseline or delivering jobs. The Next.js board requests one page for each navigation. The WordPress widget intentionally displays only a limited set of recent jobs. REST pagination does not imply cursor support in RSS or MCP tools.
 
@@ -108,11 +124,11 @@ Node.js and Python provide page methods and full-feed iterators. Bots traverse a
 
 `active` means open, `closed` means expired or filled, and `unknown` means the record is missing or not exposed publicly. The check includes older jobs outside the seven-day feed window. Absence from the feed does not imply closure. Keep `unknown` and request failures separate from `closed`.
 
-Checks are free and require no key; a valid optional Bearer key adds `total_request_cost: 0`. Public results can be cached for 60 seconds. Split larger lists into batches, observe rate limits, and follow `Retry-After` on HTTP 429. Only `ids` is accepted; no cursor or feed filters apply. [Full status contract](https://github.com/Jobicy/remote-jobs-api#batch-status-check).
+Checks are free and require no key; a valid optional Bearer key adds `total_request_cost: 0`. Respect the public Cache-Control headers. Split larger lists into batches, observe rate limits, and follow `Retry-After` on HTTP 429. Only `ids` is accepted; no cursor or feed filters apply. [Full status contract](https://github.com/Jobicy/remote-jobs-api#batch-status-check).
 
 ## Response fields
 
-The remote job API returns Jobicy-owned field names: `id`, `url`, `jobSlug`, `jobTitle`, `companyName`, `companyLogo`, `jobIndustry`, `jobType`, `jobGeo`, `jobLevel`, `jobExcerpt`, `jobDescription`, `pubDate`, `salaryMin`, `salaryMax`, `salaryCurrency`, and `salaryPeriod`. The response envelope includes `jobCount` (this page only), `lastUpdate`, `nextCursor`, and `hasMore`; it does not provide a total page count. Optional job values may be absent; `companyLogo` can be `false`. `jobIndustry` and `jobType` are arrays. Descriptions may contain HTML and must never be inserted as trusted markup.
+The remote job API returns Jobicy-owned field names: `id`, `url`, `jobSlug`, `jobTitle`, `companyName`, `companySlug`, `companyLogo`, `jobIndustry`, `jobType`, `jobGeo`, `jobLevel`, `jobExcerpt`, `jobDescription`, `pubDate`, `expiryDate`, `jobLevelSlugs`, `jobTypeSlugs`, `salaryMin`, `salaryMax`, `salaryCurrency`, and `salaryPeriod`. The response envelope includes `jobCount` (this page only), `lastUpdate`, `nextCursor`, and `hasMore`; it does not provide a total page count. Optional job values may be absent; `companyLogo` can be `false`. `jobIndustry` and `jobType` are arrays. Descriptions may contain HTML and must never be inserted as trusted markup.
 
 ## Attribution and original applications
 
@@ -120,7 +136,7 @@ Display **[Jobs powered by Jobicy](https://jobicy.com/)** in public interfaces a
 
 ## Rate limits and responsible use
 
-Request no more than 200 jobs per page, filter server-side when possible, cache results, deduplicate job IDs, and back off when receiving HTTP 429. Start a new automated synchronization no more frequently than once per hour; consecutive cursor requests belong to the same synchronization. Bots default to `CHECK_INTERVAL_SECONDS=3600` and clamp shorter intervals to one hour. RSS polling must likewise be hourly or less frequent. WordPress caches successful responses for one hour; the Next.js board revalidates hourly; the n8n workflow runs hourly.
+Request no more than 100 jobs per page, filter server-side when possible, cache results, deduplicate job IDs, and back off when receiving HTTP 429. Start a new automated synchronization no more frequently than once per hour; consecutive cursor requests belong to the same synchronization. Bots default to `CHECK_INTERVAL_SECONDS=3600` and clamp shorter intervals to one hour. RSS polling must likewise be hourly or less frequent. WordPress caches successful responses for one hour; the Next.js board revalidates hourly; the n8n workflow runs hourly.
 
 ## Check the examples
 

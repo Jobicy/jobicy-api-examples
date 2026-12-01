@@ -28,6 +28,10 @@ async function checkJobs() {
   const jobs = await fetchJobs({
     geo: process.env.JOBICY_GEO || "",
     industry: process.env.JOBICY_INDUSTRY || "",
+    level: process.env.JOBICY_LEVEL || "",
+    type: process.env.JOBICY_TYPE || "",
+    employer: process.env.JOBICY_EMPLOYER || "",
+    order: process.env.JOBICY_ORDER || "newest",
     keywords: process.env.JOBICY_KEYWORDS || "",
     project: "slack-bot"
   });

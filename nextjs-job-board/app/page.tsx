@@ -1,7 +1,7 @@
 import JobCard from "@/components/JobCard";
 import JobFilters from "@/components/JobFilters";
 import Pagination, { pageHref } from "@/components/Pagination";
-import { fetchJobicyPage, JobicyCursorError } from "@/lib/jobicy";
+import { fetchJobicyPage, JobicyCursorError, JobicyFilterError } from "@/lib/jobicy";
 import type { JobicyPage } from "@/types/job";
 
 type SearchParameters = { [key: string]: string | string[] | undefined };
@@ -15,16 +15,23 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
   const keyword = first(parameters.q);
   const geo = first(parameters.geo);
   const industry = first(parameters.industry);
+  const level = first(parameters.level);
+  const type = first(parameters.type);
+  const employer = first(parameters.employer);
+  const order = first(parameters.order) || "newest";
+  const filters = { keyword, geo, industry, level, type, employer, order };
   const rawCursor = Array.isArray(parameters.cursor) ? parameters.cursor[0] : parameters.cursor;
   const cursor = rawCursor || undefined;
   let page: JobicyPage = { jobs: [], nextCursor: null, hasMore: false };
   let cursorError = "";
+  let filterError = "";
   try {
     if (cursor && cursor.length > 2048) throw new JobicyCursorError("This listing page is invalid. Start again from the latest listings.");
-    page = await fetchJobicyPage({ keyword, geo, industry }, cursor);
+    page = await fetchJobicyPage(filters, cursor);
   } catch (error) {
-    if (!(error instanceof JobicyCursorError)) throw error;
-    cursorError = error.message;
+    if (error instanceof JobicyCursorError) cursorError = error.message;
+    else if (error instanceof JobicyFilterError) filterError = error.message;
+    else throw error;
   }
   const { jobs, nextCursor } = page;
 
@@ -41,19 +48,24 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
         <p className="intro__description">A straightforward view of current remote openings. Filter what matters, then continue to the original listing.</p>
       </section>
 
-      <JobFilters keyword={keyword} geo={geo} industry={industry} />
+      <JobFilters {...filters} />
 
       <section className="results" aria-labelledby="results-heading">
         <div className="results__heading">
-          <h2 id="results-heading">Latest opportunities</h2>
+          <h2 id="results-heading">Matching opportunities</h2>
           <span>{jobs.length} {jobs.length === 1 ? "listing" : "listings"} on this page</span>
         </div>
 
-        {cursorError ? (
+        {filterError ? (
+          <div className="empty-state" role="alert">
+            <h3>Update your search.</h3>
+            <p>{filterError}</p>
+          </div>
+        ) : cursorError ? (
           <div className="empty-state">
             <h3>Start a fresh search.</h3>
             <p>{cursorError}</p>
-            <a href={pageHref(null, { keyword, geo, industry })}>Latest listings</a>
+            <a href={pageHref(null, filters)}>Latest listings</a>
           </div>
         ) : jobs.length ? (
           <div className="job-list">{jobs.map((job) => <JobCard key={job.id} job={job} />)}</div>
@@ -65,7 +77,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
           </div>
         )}
 
-        {!cursorError && <Pagination nextCursor={nextCursor} isContinuation={Boolean(cursor)} keyword={keyword} geo={geo} industry={industry} />}
+        {!cursorError && !filterError && <Pagination nextCursor={nextCursor} isContinuation={Boolean(cursor)} {...filters} />}
       </section>
 
       <footer className="footer">

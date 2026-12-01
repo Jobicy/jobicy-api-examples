@@ -2,7 +2,7 @@
 $jobicy_remote_jobs_widget_manifest = <<<'JOBICY_REMOTE_JOBS_WIDGET_MANIFEST'
 Plugin Name: Jobicy Remote Jobs Widget
 Description: Display cached remote jobs from the public Jobicy API with the [jobicy_jobs] shortcode.
-Version: 1.0.0
+Version: 1.1.0
 Requires at least: 6.0
 Requires PHP: 7.4
 Author: Jobicy

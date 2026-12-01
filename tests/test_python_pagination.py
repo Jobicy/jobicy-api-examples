@@ -34,14 +34,14 @@ class PaginationTests(unittest.TestCase):
             response(page([], "second")),
             response(page([job(1), job(2, companyLogo=False)])),
         )
-        jobs = client.get_all_jobs(count=200, geo="usa", industry="engineering", tag="python")
+        jobs = client.get_all_jobs(count=100, geo="usa", industry="engineering", tag="python")
         self.assertEqual([entry.id for entry in jobs], [1, 2])
         self.assertIsNone(jobs[1].company_logo)
         parameters = [call.kwargs["params"] for call in session.get.call_args_list]
         self.assertNotIn("cursor", parameters[0])
         self.assertEqual(parameters[1]["cursor"], "opaque+/= token")
         for values in parameters:
-            self.assertEqual(values["count"], 200)
+            self.assertEqual(values["count"], 100)
             self.assertEqual(values["geo"], "usa")
             self.assertEqual(values["industry"], "engineering")
             self.assertEqual(values["tag"], "python")
@@ -53,7 +53,7 @@ class PaginationTests(unittest.TestCase):
         self.assertTrue(result.has_more)
         self.assertEqual([entry.id for entry in client.get_jobs()], [1])
         with self.assertRaises(ValueError):
-            client.get_jobs(count=201)
+            client.get_jobs(count=101)
 
     def test_repeated_cursor(self):
         client, _ = self.client(response(page([], "repeat")), response(page([], "repeat")))

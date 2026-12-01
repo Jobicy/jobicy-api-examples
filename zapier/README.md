@@ -33,7 +33,7 @@ To avoid publishing old jobs after setup, establish your initial ID baseline bef
 
 For local keyword filtering, canonical URL validation, duplicate removal, and normalized line-item output, use **Code by Zapier → Run JavaScript** instead of the Webhooks step:
 
-1. Create input fields named `count`, `geo`, `industry`, `tag`, `keywords`, and optional `cursor`.
+1. Create input fields named `count`, `geo`, `industry`, `tag`, `level`, `type`, `employer`, `order`, `keywords`, and optional `cursor`.
 2. Use values such as `50`, `usa`, `engineering`, `python`, and `backend,platform`; leave optional fields blank.
 3. Paste the complete contents of `code-step.js` into the JavaScript editor.
 4. Map `ids`, `titles`, `companies`, `locations`, `excerpts`, and `urls` into **Looping by Zapier**.
@@ -41,7 +41,7 @@ For local keyword filtering, canonical URL validation, duplicate removal, and no
 
 ## Cursor continuation
 
-Both the Webhooks step and `code-step.js` request **one API page** per invocation; looping over jobs is not pagination. Counts range from 1 to 200 per page. The code returns `nextCursor` (an empty string when complete) and `hasMore` along with the normalized jobs. It passes a supplied cursor unchanged using URL encoding and continues exposing the cursor even when local filtering finds no matches.
+Both the Webhooks step and `code-step.js` request **one API page** per invocation; looping over jobs is not pagination. Counts range from 1 to 100 per page. The code returns `nextCursor` (an empty string when complete) and `hasMore` along with the normalized jobs. It passes a supplied cursor unchanged using URL encoding and continues exposing the cursor even when local filtering finds no matches.
 
 For complete seven-day synchronization, configure an orchestrated continuation that invokes the request step again with `nextCursor` and the same filters until `hasMore` is false. Advance a stored continuation only after processing the current page, retain delivered IDs separately, and clear the cursor at completion. Establish a silent baseline across all pages before enabling delivery. Keep traversal guards and Zapier task/time limits in mind; this example deliberately does not run an unbounded fetch loop inside a Code step. For an importable full-feed workflow, use [n8n](../n8n/), or use the [Node client](../node-client/) in a backend.
 
@@ -54,3 +54,7 @@ The code performs a real HTTP request, validates the `jobs` array, rejects non-J
 ## Stored listings
 
 If you extend this integration to retain listings, use the [batch status endpoint](../README.md#check-stored-job-statuses) to check up to 100 IDs at a time. Older open jobs can remain `active` after leaving the seven-day feed. Do not mark jobs closed just because a fresh feed omits them, or because a check returns `unknown` or fails. The sample does not automatically reconcile stored listings.
+
+## API 2.4.1
+
+Use the fixed [levels, employment types, employer slug, ordering and expiry fields](../README.md#api-241-filters-and-fields). Keep every effective filter and `order` unchanged on cursor continuation. The public feed has a three-hour publication delay.

@@ -9,11 +9,14 @@
   },
   "exports": "./src/index.js",
   "scripts": {
-    "check": "node --check src/index.js && node --check examples/search.js && node --check examples/filter.js && node --check examples/export-json.js && node --check examples/pagination.js && node --check examples/status.js",
+    "check": "node --check src/index.js && node --check examples/search.js && node --check examples/filter.js && node --check examples/export-json.js && node --check examples/pagination.js && node --check examples/status.js && node --check examples/advanced-search.js && node --check examples/job.js && node --check examples/taxonomies.js",
     "example:search": "node examples/search.js",
     "example:filter": "node examples/filter.js",
     "example:export": "node examples/export-json.js",
     "example:pagination": "node examples/pagination.js",
-    "example:status": "node examples/status.js"
+    "example:status": "node examples/status.js",
+    "example:advanced": "node examples/advanced-search.js",
+    "example:job": "node examples/job.js",
+    "example:taxonomies": "node examples/taxonomies.js"
   }
 }

@@ -29,3 +29,7 @@ IDs are pruned only after a successful full traversal, avoiding duplicates cause
 ## Stored listings
 
 If you extend this integration to retain listings, use the [batch status endpoint](../README.md#check-stored-job-statuses) to check up to 100 IDs at a time. Older open jobs can remain `active` after leaving the seven-day feed. Do not mark jobs closed just because a fresh feed omits them, or because a check returns `unknown` or fails. The sample does not automatically reconcile stored listings.
+
+## New REST filters
+
+Set `JOBICY_LEVEL=senior`, `JOBICY_TYPE=full-time`, `JOBICY_EMPLOYER=` (a returned `companySlug`), and `JOBICY_ORDER=newest` in `.env`. These values stay fixed through each traversal. Supported levels/types and CSV rules are in the [API 2.4.1 contract](../README.md#api-241-filters-and-fields). `match` ordering requires `JOBICY_KEYWORDS` (2–70 characters after joining the alternatives). Start a fresh baseline after changing filters. No real messaging credentials are needed for the local client tests.

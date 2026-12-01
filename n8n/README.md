@@ -6,7 +6,7 @@ Importable n8n workflow: hourly schedule → configure filters → Jobicy HTTP r
 
 1. In n8n, create or open a workflow and choose **Import from File**.
 2. Select `jobicy-telegram-workflow.json`.
-3. Open **Configure filters** and set optional `geo`, `industry`, and comma-separated `keywords`. Keep `count` between 1 and 200 per page (default 100).
+3. Open **Configure filters** and set optional `geo`, `industry`, and comma-separated `keywords`. Keep `count` between 1 and 100 per page (default 100).
 4. Create a Telegram credential using your BotFather token and select it in **Send Telegram message**.
 5. Set the `JOBICY_TELEGRAM_CHAT_ID` environment variable for your n8n deployment to the target numeric chat ID or public `@channel` handle. If environment access is disabled on your instance, replace the Chat ID expression in the Telegram node with the channel value directly.
 6. Add the bot as a channel administrator with posting permission.
@@ -35,3 +35,9 @@ If no matching jobs exist, downstream nodes do not run. Network and HTTP errors 
 ## Stored listings
 
 If you extend this integration to retain listings, use the [batch status endpoint](../README.md#check-stored-job-statuses) to check up to 100 IDs at a time. Older open jobs can remain `active` after leaving the seven-day feed. Do not mark jobs closed just because a fresh feed omits them, or because a check returns `unknown` or fails. The sample does not automatically reconcile stored listings.
+
+## API 2.4.1
+
+Use the fixed [levels, employment types, employer slug, ordering and expiry fields](../README.md#api-241-filters-and-fields). Keep every effective filter and `order` unchanged on cursor continuation. The public feed has a three-hour publication delay.
+
+The **Configure filters** node now includes `tag`, `level`, `type`, `employer`, and `order`. They are forwarded on the first and every subsequent page. Keep the separate local keyword filter empty if only server-side tag matching is wanted.

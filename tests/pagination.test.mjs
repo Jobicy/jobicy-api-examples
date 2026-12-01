@@ -17,13 +17,13 @@ test("Node client preserves filters and opaque cursors through empty pages", asy
     requests.push(new URL(url));
     return jsonResponse(pages.shift());
   });
-  const jobs = await new JobicyClient().getAllJobs({ count: 200, geo: "usa", industry: "engineering", tag: "python" });
+  const jobs = await new JobicyClient().getAllJobs({ count: 100, geo: "usa", industry: "engineering", tag: "python" });
   assert.deepEqual(jobs.map(({ id }) => id), [1, 2]);
   assert.equal(requests.length, 3);
   assert.equal(requests[0].searchParams.has("cursor"), false);
   assert.equal(requests[1].searchParams.get("cursor"), "opaque+/= token");
   for (const url of requests) {
-    assert.equal(url.searchParams.get("count"), "200");
+    assert.equal(url.searchParams.get("count"), "100");
     assert.equal(url.searchParams.get("geo"), "usa");
     assert.equal(url.searchParams.get("industry"), "engineering");
     assert.equal(url.searchParams.get("tag"), "python");
@@ -37,7 +37,7 @@ test("Node page metadata and array method remain distinct", async (t) => {
   const result = await client.getJobsPage();
   assert.equal(result.nextCursor, "next");
   assert.equal(result.hasMore, true);
-  await assert.rejects(client.getJobs({ count: 201 }), RangeError);
+  await assert.rejects(client.getJobs({ count: 101 }), RangeError);
 });
 
 test("Node rejects cursor cycles and inconsistent metadata", async (t) => {
@@ -110,11 +110,12 @@ test("n8n combines all pages, rejects incomplete traversal, and preserves large 
   assert.equal(pagination.paginationMode, "responseContainsNextURL");
   const evaluate = (expression, context) => vm.runInNewContext(expression.slice(3, -2).trim(), { ...context, encodeURIComponent });
   const url = new URL(evaluate(pagination.nextURL, {
-    $: () => ({ first: () => ({ json: { count: 100, geo: "usa", industry: "engineering" } }) }),
+    $: () => ({ first: () => ({ json: { count: 100, geo: "usa", industry: "engineering", tag: "python", level: "senior", type: "full-time", employer: "example-company", order: "match" } }) }),
     $response: { body: page([], "opaque+/=") }
   }));
   assert.equal(url.searchParams.get("cursor"), "opaque+/=");
   assert.equal(url.searchParams.get("geo"), "usa");
+  for (const [key, value] of Object.entries({ tag: "python", level: "senior", type: "full-time", employer: "example-company", order: "match" })) assert.equal(url.searchParams.get(key), value);
   assert.equal(evaluate(pagination.completeExpression, { $response: { body: page([]) } }), true);
   assert.equal(evaluate(pagination.completeExpression, { $response: { body: page([], "next") } }), false);
   const run = (name, items, state = {}) => new Function("$input", "$getWorkflowStaticData", "URL", nodes[name].parameters.jsCode)(
@@ -134,11 +135,12 @@ test("n8n combines all pages, rejects incomplete traversal, and preserves large 
 test("Zapier exposes continuation even when local filtering removes the page", async () => {
   const code = await readFile(new URL("../zapier/code-step.js", import.meta.url), "utf8");
   const context = vm.createContext({
-    inputData: { count: "200", cursor: "opaque+/=", geo: "usa", keywords: "not-a-match" },
+    inputData: { count: "100", cursor: "opaque+/=", geo: "usa", keywords: "not-a-match", level: "senior", type: "full-time", employer: "example-company", order: "title-az" },
     URL, AbortSignal,
     fetch: async (url) => {
       assert.equal(url.searchParams.get("cursor"), "opaque+/=");
-      assert.equal(url.searchParams.get("count"), "200");
+      assert.equal(url.searchParams.get("count"), "100");
+      for (const [key, value] of Object.entries({ level: "senior", type: "full-time", employer: "example-company", order: "title-az" })) assert.equal(url.searchParams.get(key), value);
       return jsonResponse(page([job(1)], "next"));
     }
   });

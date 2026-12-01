@@ -3,12 +3,18 @@ import type { JobicyJob, JobicyPage, JobSearchFilters } from "@/types/job";
 const API_URL = "https://jobicy.com/api/jobs";
 
 export class JobicyCursorError extends Error {}
+export class JobicyFilterError extends Error {}
 
 export async function fetchJobicyJobs(filters: JobSearchFilters = {}): Promise<JobicyJob[]> {
   return (await fetchJobicyPage(filters)).jobs;
 }
 
 export async function fetchJobicyPage(filters: JobSearchFilters = {}, cursor?: string): Promise<JobicyPage> {
+  const keyword = filters.keyword?.trim() || "";
+  if ((keyword && (Array.from(keyword).length < 2 || Array.from(keyword).length > 70)) ||
+      (filters.order === "match" && !keyword)) {
+    throw new JobicyFilterError("Use a keyword of 2–70 characters. Relevance ordering requires a keyword.");
+  }
   const url = new URL(API_URL);
   url.searchParams.set("count", "12");
   if (cursor) url.searchParams.set("cursor", cursor);
@@ -16,6 +22,9 @@ export async function fetchJobicyPage(filters: JobSearchFilters = {}, cursor?: s
   if (filters.geo?.trim()) url.searchParams.set("geo", filters.geo.trim());
   if (filters.industry?.trim()) url.searchParams.set("industry", filters.industry.trim());
   if (filters.keyword?.trim()) url.searchParams.set("tag", filters.keyword.trim());
+  for (const key of ["level", "type", "employer", "order"] as const) {
+    if (filters[key]?.trim()) url.searchParams.set(key, filters[key]!.trim());
+  }
 
   let response: Response;
 
@@ -34,6 +43,7 @@ export async function fetchJobicyPage(filters: JobSearchFilters = {}, cursor?: s
 
   if (!response.ok) {
     if (response.status === 400 && cursor) throw new JobicyCursorError("This listing page has expired or its filters have changed. Start again from the latest listings.");
+    if (response.status === 400) throw new JobicyFilterError("Check the selected filters and company slug. Relevance ordering requires a keyword.");
     const message = response.status === 429
       ? "Jobicy is temporarily rate limiting requests. Please try again later."
       : `Jobicy returned HTTP ${response.status}.`;

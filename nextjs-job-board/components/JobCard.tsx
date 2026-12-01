@@ -7,6 +7,7 @@ export default function JobCard({ job }: { job: JobicyJob }) {
   const location = readableText(job.jobGeo) || "Location not specified";
   const salary = formatSalary(job);
   const published = formatPublicationDate(job.pubDate);
+  const expiry = formatPublicationDate(job.expiryDate || undefined);
   const industry = Array.isArray(job.jobIndustry) ? job.jobIndustry.map(readableText).filter(Boolean) : [];
   const jobType = Array.isArray(job.jobType) ? job.jobType.map(readableText).filter(Boolean) : [];
   const excerpt = readableText(job.jobExcerpt);
@@ -35,6 +36,7 @@ export default function JobCard({ job }: { job: JobicyJob }) {
 
       <div className="job-card__details">
         <span>{location}</span>
+        {expiry && <span title="Scheduled end date; the employer may close this job earlier.">Scheduled end: <time dateTime={job.expiryDate || undefined}>{expiry}</time></span>}
         {jobType.map((type) => <span key={type}>{type}</span>)}
         {industry.slice(0, 2).map((category) => <span key={category}>{category}</span>)}
       </div>

@@ -48,7 +48,7 @@ with JobicyClient() as client:
         print(second.jobs)
 ```
 
-`get_jobs()` still returns a list for one page. `get_jobs_page()` returns a `JobPage` with `jobs`, `next_cursor`, and `has_more`; `iter_jobs()` streams all pages and `get_all_jobs()` collects them. Counts range from 1 to 200 per page; the client default remains 50. Iterators retain filters, deduplicate across pages, continue past empty pages with a next cursor, and reject repeated cursors.
+`get_jobs()` still returns a list for one page. `get_jobs_page()` returns a `JobPage` with `jobs`, `next_cursor`, and `has_more`; `iter_jobs()` streams all pages and `get_all_jobs()` collects them. Counts range from 1 to 100 per page; the client default remains 50. Iterators retain filters, deduplicate across pages, continue past empty pages with a next cursor, and reject repeated cursors.
 
 The feed covers the last seven days. Cursors expire after 24 hours; HTTP 400 requires a fresh traversal without a cursor and preserved delivery IDs. HTTP failures stop an export rather than returning a partial result. Start new automated traversals hourly or less often.
 
@@ -58,7 +58,7 @@ The feed covers the last seven days. Cursors expire after 24 hours; HTTP 400 req
 
 `active` means open, `closed` means expired or filled, and `unknown` means the record is missing or not exposed publicly. The check includes older jobs outside the seven-day feed window. Absence from the feed does not imply closure. Keep `unknown` and request failures separate from `closed`.
 
-Checks are free and require no key; a valid optional Bearer key adds `total_request_cost: 0`. Public results can be cached for 60 seconds. Split larger lists into batches, observe rate limits, and follow `Retry-After` on HTTP 429. Only `ids` is accepted; no cursor or feed filters apply. [Full status contract](https://github.com/Jobicy/remote-jobs-api#batch-status-check).
+Checks are free and require no key; a valid optional Bearer key adds `total_request_cost: 0`. Respect the public Cache-Control headers. Split larger lists into batches, observe rate limits, and follow `Retry-After` on HTTP 429. Only `ids` is accepted; no cursor or feed filters apply. [Full status contract](https://github.com/Jobicy/remote-jobs-api#batch-status-check).
 
 ```python
 with JobicyClient() as client:
@@ -78,3 +78,31 @@ python examples/check_status.py 123456,123457,123458
 `export_csv.py` traverses all pages and writes a real UTF-8 CSV file. Its `--count` controls page size. The salary example traverses the available feed, excludes jobs without disclosed compensation and compares only the requested currency and pay period. The digest writes readable text suitable for a scheduled newsletter pipeline.
 
 `JobicyError.status` contains the HTTP status when available. Handle `JobicyError` for network failures, invalid JSON, malformed responses, and HTTP failures. Handle `JobicyRateLimitError` separately when you need its optional `retry_after_seconds` value. Cache automated queries and follow the published [Jobicy fair-use guidance](https://jobicy.com/jobs-rss-feed).
+
+
+## API 2.4.1 filters and fields
+
+REST requests support `level`, `type`, `employer`, and `order` alongside `geo`, `industry`, `tag`, and `cursor`.
+
+- `level`: `director`, `entry-level`, `junior`, `midweight`, `senior`.
+- `type`: `contract`, `full-time`, `internship`, `part-time`.
+- `employer`: the stable `companySlug` returned by a job, with up to ten comma-separated alternatives.
+- `order`: `newest`, `match` (requires `tag`), `title-az`, `title-za`.
+
+Comma-separated alternatives within a filter use OR; different filters use AND. Matching levels/types is exact; unsupported values reject the whole request with HTTP 400. `tag` accepts 2–70 characters. Find dictionaries with `get=locations`, `get=industries`, `get=levels`, and `get=types`.
+
+Jobs include `companySlug`, `expiryDate` (UTC ISO 8601 or null), `jobLevelSlugs`, and `jobTypeSlugs`. A scheduled expiry is not a guarantee that a job remains open until then. Check stored IDs with the free batch status endpoint.
+
+`GET /api/jobs?jobId=ID` returns one full active job in the normal `jobs` envelope, independent of the feed's seven-day window and three-hour delay. Use it without feed filters, count, cursor or get. HTTP 410 means closed; HTTP 404 means unknown/unavailable. Do not treat unknown as closed. See the [complete contract](https://github.com/Jobicy/remote-jobs-api).
+
+### Run the new recipes
+
+```bash
+python examples/advanced_search.py
+python examples/get_job.py
+python examples/get_job.py 123456
+python examples/taxonomies.py
+python examples/export_csv.py --level senior --type full-time --order title-az
+```
+
+`get_job(id)` returns one complete `Job`; `get_taxonomy(name)` returns dictionary entries. New filters are keyword arguments on all feed methods; their existing positional arguments remain supported. `Job` adds `company_slug`, `expiry_date`, `level_slugs`, `type_slugs`, and `description_html`. Treat that HTML as untrusted input. The ordinary methods request 50 jobs per page by default. HTTP 400/404/410 remain distinct through `JobicyError.status`.

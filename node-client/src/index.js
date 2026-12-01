@@ -113,9 +113,43 @@ export class JobicyClient {
     return normalized.map((id) => result.get(id));
   }
 
-  async getJobsPage({ count = 50, geo = "", industry = "", tag = "", cursor = null } = {}) {
-    if (!Number.isInteger(count) || count < 1 || count > 200) {
-      throw new RangeError("count must be an integer between 1 and 200");
+  async getJob(jobId) {
+    const value = String(jobId).trim();
+    if ((typeof jobId !== "number" && typeof jobId !== "string") ||
+        !/^[1-9][0-9]*$/.test(value) || !Number.isSafeInteger(Number(value))) {
+      throw new RangeError("jobId must be a positive safe integer without leading zeros");
+    }
+    const url = new URL(this.apiUrl);
+    url.searchParams.set("jobId", value);
+    const payload = await this.request(url);
+    const job = payload?.jobs?.[0];
+    if (payload?.success !== true || payload.jobCount !== 1 || !Array.isArray(payload.jobs) || payload.jobs.length !== 1 ||
+        String(job?.id) !== value || payload.nextCursor !== null || payload.hasMore !== false) {
+      throw new JobicyError("Jobicy API returned an invalid single-job response");
+    }
+    let canonical;
+    try { canonical = new URL(job.url); } catch { /* rejected below */ }
+    if (canonical?.protocol !== "https:" || canonical?.hostname !== "jobicy.com") {
+      throw new JobicyError("Jobicy API returned an invalid job URL");
+    }
+    return job;
+  }
+
+  async getTaxonomy(name) {
+    const prefixes = { locations: "geo", industries: "industry", levels: "level", types: "type" };
+    if (!Object.hasOwn(prefixes, name)) throw new RangeError("Unknown taxonomy; use locations, industries, levels, or types");
+    const url = new URL(this.apiUrl);
+    url.searchParams.set("get", name);
+    const payload = await this.request(url);
+    if (!Array.isArray(payload?.[name]) || payload[name].some(item => !item || typeof item[`${prefixes[name]}Slug`] !== "string")) {
+      throw new JobicyError("Jobicy API returned an invalid taxonomy response");
+    }
+    return payload[name];
+  }
+
+  async getJobsPage({ count = 50, geo = "", industry = "", tag = "", level = "", type = "", employer = "", order = "newest", cursor = null } = {}) {
+    if (!Number.isInteger(count) || count < 1 || count > 100) {
+      throw new RangeError("count must be an integer between 1 and 100");
     }
 
     const url = new URL(this.apiUrl);
@@ -126,7 +160,7 @@ export class JobicyClient {
       url.searchParams.set("cursor", cursor);
     }
 
-    for (const [name, value] of Object.entries({ geo, industry, tag })) {
+    for (const [name, value] of Object.entries({ geo, industry, tag, level, type, employer, order })) {
       if (typeof value !== "string") throw new TypeError(`${name} must be a string`);
       if (value.trim()) url.searchParams.set(name, value.trim());
     }

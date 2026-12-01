@@ -1,0 +1,35 @@
+@baseUrl = https://jobicy.com/api/jobs
+@jobId = 123456
+@companySlug = arize-ai
+
+### Senior full-time jobs, ranked by keyword match
+GET {{baseUrl}}?count=5&tag=python&level=senior&type=full-time&order=match
+Accept: application/json
+
+### CSV alternatives use OR; type and level use AND
+GET {{baseUrl}}?count=5&level=junior,midweight&type=contract,part-time&order=newest
+Accept: application/json
+
+### Company filter and title ordering
+GET {{baseUrl}}?count=5&employer={{companySlug}}&order=title-az
+Accept: application/json
+
+### Supported experience levels
+GET {{baseUrl}}?get=levels
+Accept: application/json
+
+### Supported employment types
+GET {{baseUrl}}?get=types
+Accept: application/json
+
+### Full vacancy by ID (404 unknown/unavailable; 410 closed)
+GET {{baseUrl}}?jobId={{jobId}}
+Accept: application/json
+
+### Free status check, independent of the feed window
+GET {{baseUrl}}/status?ids={{jobId}}
+Accept: application/json
+
+### Deliberate validation error: internship is a type (HTTP 400)
+GET {{baseUrl}}?level=internship
+Accept: application/json

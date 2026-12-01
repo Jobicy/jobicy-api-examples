@@ -39,6 +39,11 @@ class Job:
     salary_max: float | None
     salary_currency: str | None
     salary_period: str | None
+    company_slug: str | None = None
+    expiry_date: str | None = None
+    level_slugs: tuple[str, ...] = ()
+    type_slugs: tuple[str, ...] = ()
+    description_html: str = ""
 
     @classmethod
     def from_api(cls, payload: dict[str, Any]) -> Job:
@@ -81,6 +86,11 @@ class Job:
             salary_max=amount("salaryMax"),
             salary_currency=text("salaryCurrency") or None,
             salary_period=text("salaryPeriod") or None,
+            company_slug=text("companySlug") or None,
+            expiry_date=text("expiryDate") or None,
+            level_slugs=labels("jobLevelSlugs"),
+            type_slugs=labels("jobTypeSlugs"),
+            description_html=str(payload.get("jobDescription") or ""),
         )
 
     @property
@@ -135,8 +145,13 @@ class JobicyClient:
         geo: str | None = None,
         industry: str | None = None,
         tag: str | None = None,
+        *,
+        level: str | None = None,
+        type: str | None = None,
+        employer: str | None = None,
+        order: str = "newest",
     ) -> list[Job]:
-        return self.get_jobs_page(count, geo, industry, tag).jobs
+        return self.get_jobs_page(count, geo, industry, tag, level=level, type=type, employer=employer, order=order).jobs
 
     def iter_jobs(
         self,
@@ -145,11 +160,16 @@ class JobicyClient:
         industry: str | None = None,
         tag: str | None = None,
         cursor: str | None = None,
+        *,
+        level: str | None = None,
+        type: str | None = None,
+        employer: str | None = None,
+        order: str = "newest",
     ) -> Iterator[Job]:
         cursors = {cursor} if cursor else set()
         ids: set[str] = set()
         while True:
-            page = self.get_jobs_page(count, geo, industry, tag, cursor)
+            page = self.get_jobs_page(count, geo, industry, tag, cursor, level=level, type=type, employer=employer, order=order)
             for job in page.jobs:
                 identifier = str(job.id)
                 if identifier not in ids:
@@ -169,8 +189,13 @@ class JobicyClient:
         industry: str | None = None,
         tag: str | None = None,
         cursor: str | None = None,
+        *,
+        level: str | None = None,
+        type: str | None = None,
+        employer: str | None = None,
+        order: str = "newest",
     ) -> list[Job]:
-        return list(self.iter_jobs(count, geo, industry, tag, cursor))
+        return list(self.iter_jobs(count, geo, industry, tag, cursor, level=level, type=type, employer=employer, order=order))
 
     def get_jobs_page(
         self,
@@ -179,9 +204,14 @@ class JobicyClient:
         industry: str | None = None,
         tag: str | None = None,
         cursor: str | None = None,
+        *,
+        level: str | None = None,
+        type: str | None = None,
+        employer: str | None = None,
+        order: str = "newest",
     ) -> JobPage:
-        if isinstance(count, bool) or not isinstance(count, int) or not 1 <= count <= 200:
-            raise ValueError("count must be an integer between 1 and 200")
+        if isinstance(count, bool) or not isinstance(count, int) or not 1 <= count <= 100:
+            raise ValueError("count must be an integer between 1 and 100")
 
         parameters: dict[str, str | int] = {"count": count}
         if cursor is not None:
@@ -189,7 +219,8 @@ class JobicyClient:
                 raise ValueError("cursor must be a nonempty string or None")
             parameters["cursor"] = cursor
 
-        for name, value in (("geo", geo), ("industry", industry), ("tag", tag)):
+        for name, value in (("geo", geo), ("industry", industry), ("tag", tag),
+                            ("level", level), ("type", type), ("employer", employer), ("order", order)):
             if value is None:
                 continue
             if not isinstance(value, str):
@@ -230,6 +261,37 @@ class JobicyClient:
             raise JobicyError("Jobicy API returned invalid pagination metadata")
 
         return JobPage(list(unique.values()), next_cursor, payload["hasMore"])
+
+    def get_job(self, job_id: int | str) -> Job:
+        value = str(job_id).strip()
+        if (isinstance(job_id, bool) or not isinstance(job_id, (int, str)) or
+            not re.fullmatch(r"[1-9][0-9]{0,15}", value) or int(value) > 9007199254740991):
+            raise ValueError("job_id must be a positive safe integer without leading zeros")
+        payload = self._request(self.api_url, {"jobId": value})
+        if (not isinstance(payload, dict) or payload.get("success") is not True or
+            payload.get("jobCount") != 1 or not isinstance(payload.get("jobs"), list) or
+            len(payload["jobs"]) != 1 or payload.get("nextCursor", "missing") is not None or payload.get("hasMore") is not False):
+            raise JobicyError("Jobicy API returned an invalid single-job response")
+        item = payload["jobs"][0]
+        if not isinstance(item, dict) or str(item.get("id")) != value or not isinstance(item.get("url"), str):
+            raise JobicyError("Jobicy API returned an invalid job record")
+        try:
+            canonical = urlsplit(item["url"])
+            if canonical.scheme != "https" or canonical.hostname != "jobicy.com":
+                raise ValueError("Invalid canonical URL")
+            return Job.from_api(item)
+        except (ValueError, TypeError, KeyError) as error:
+            raise JobicyError("Jobicy API returned an invalid job record") from error
+
+    def get_taxonomy(self, name: str) -> list[dict[str, Any]]:
+        prefixes = {"locations": "geo", "industries": "industry", "levels": "level", "types": "type"}
+        if name not in prefixes:
+            raise ValueError("Unknown taxonomy; use locations, industries, levels, or types")
+        payload = self._request(self.api_url, {"get": name})
+        values = payload.get(name) if isinstance(payload, dict) else None
+        if not isinstance(values, list) or any(not isinstance(item, dict) or not isinstance(item.get(prefixes[name] + "Slug"), str) for item in values):
+            raise JobicyError("Jobicy API returned an invalid taxonomy response")
+        return values
 
     def _request(self, endpoint: str, parameters: dict[str, str | int]) -> Any:
         try:

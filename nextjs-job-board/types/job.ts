@@ -4,14 +4,18 @@ export interface JobicyJob {
   jobSlug?: string;
   jobTitle?: string;
   companyName?: string;
+  companySlug?: string | null;
   companyLogo?: string | false;
   jobIndustry?: string[];
   jobType?: string[];
+  jobTypeSlugs?: string[];
   jobGeo?: string;
   jobLevel?: string;
+  jobLevelSlugs?: string[];
   jobExcerpt?: string;
   jobDescription?: string;
   pubDate?: string;
+  expiryDate?: string | null;
   salaryMin?: number | null;
   salaryMax?: number | null;
   salaryCurrency?: string | null;
@@ -32,4 +36,8 @@ export interface JobSearchFilters {
   geo?: string;
   industry?: string;
   keyword?: string;
+  level?: string;
+  type?: string;
+  employer?: string;
+  order?: string;
 }

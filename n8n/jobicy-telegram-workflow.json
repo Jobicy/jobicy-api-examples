@@ -48,6 +48,36 @@
               "name": "keywords",
               "value": "",
               "type": "string"
+            },
+            {
+              "id": "jobicy-tag",
+              "name": "tag",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "jobicy-level",
+              "name": "level",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "jobicy-type",
+              "name": "type",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "jobicy-employer",
+              "name": "employer",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "jobicy-order",
+              "name": "order",
+              "value": "newest",
+              "type": "string"
             }
           ]
         },
@@ -79,6 +109,26 @@
             {
               "name": "industry",
               "value": "={{ $json.industry }}"
+            },
+            {
+              "name": "tag",
+              "value": "={{ $json.tag }}"
+            },
+            {
+              "name": "level",
+              "value": "={{ $json.level }}"
+            },
+            {
+              "name": "type",
+              "value": "={{ $json.type }}"
+            },
+            {
+              "name": "employer",
+              "value": "={{ $json.employer }}"
+            },
+            {
+              "name": "order",
+              "value": "={{ $json.order }}"
             }
           ]
         },
@@ -100,7 +150,7 @@
           "pagination": {
             "pagination": {
               "paginationMode": "responseContainsNextURL",
-              "nextURL": "={{ (() => { const config = $(\"Configure filters\").first().json; const parts = [\"count=\" + encodeURIComponent(config.count)]; for (const key of [\"geo\", \"industry\"]) { if (String(config[key] || \"\").trim()) parts.push(key + \"=\" + encodeURIComponent(String(config[key]).trim())); } parts.push(\"cursor=\" + encodeURIComponent($response.body.nextCursor)); return \"https://jobicy.com/api/jobs?\" + parts.join(\"&\"); })() }}",
+              "nextURL": "={{ (() => { const config = $(\"Configure filters\").first().json; const parts = [\"count=\" + encodeURIComponent(config.count)]; for (const key of [\"geo\", \"industry\", \"tag\", \"level\", \"type\", \"employer\", \"order\"]) { if (String(config[key] || \"\").trim()) parts.push(key + \"=\" + encodeURIComponent(String(config[key]).trim())); } parts.push(\"cursor=\" + encodeURIComponent($response.body.nextCursor)); return \"https://jobicy.com/api/jobs?\" + parts.join(\"&\"); })() }}",
               "paginationCompleteWhen": "other",
               "completeExpression": "={{ !$response.body.nextCursor }}",
               "limitPagesFetched": true,

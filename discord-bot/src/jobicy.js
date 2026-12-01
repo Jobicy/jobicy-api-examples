@@ -1,5 +1,5 @@
 const API_URL = "https://jobicy.com/api/jobs";
-const MAX_COUNT = 200;
+const MAX_COUNT = 100;
 const REQUEST_TIMEOUT_MS = 15_000;
 
 export class JobicyRequestError extends Error {
@@ -11,7 +11,7 @@ export class JobicyRequestError extends Error {
   }
 }
 
-export async function fetchJobs({ geo = "", industry = "", keywords = "", count = 100, project }) {
+export async function fetchJobs({ geo = "", industry = "", keywords = "", count = 100, level = "", type = "", employer = "", order = "newest", project }) {
   const limit = Math.max(1, Math.min(MAX_COUNT, Number.parseInt(String(count), 10) || 100));
   const url = new URL(API_URL);
   url.searchParams.set("count", String(limit));
@@ -21,7 +21,11 @@ export async function fetchJobs({ geo = "", industry = "", keywords = "", count 
 
   const terms = keywords.split(",").map((value) => value.trim().toLowerCase()).filter(Boolean);
 
-  if (terms.length === 1) url.searchParams.set("tag", terms[0]);
+  if (terms.length === 1 || (order === "match" && terms.length)) url.searchParams.set("tag", terms.join(","));
+  for (const [key, value] of Object.entries({ level, type, employer, order })) {
+    if (typeof value !== "string") throw new TypeError(`${key} must be a string`);
+    if (value.trim()) url.searchParams.set(key, value.trim());
+  }
 
   const unique = new Map();
   const cursors = new Set();

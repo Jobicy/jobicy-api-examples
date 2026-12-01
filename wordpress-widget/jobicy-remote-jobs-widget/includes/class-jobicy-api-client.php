@@ -14,7 +14,7 @@ final class Jobicy_Remote_Jobs_Api_Client
         $count = min(100, max(1, absint($filters['count'] ?? 10)));
         $query = ['count' => $count];
 
-        foreach (['geo', 'industry', 'tag'] as $key) {
+        foreach (['geo', 'industry', 'tag', 'level', 'type', 'employer', 'order'] as $key) {
             $value = sanitize_text_field((string) ($filters[$key] ?? ''));
 
             if ($value !== '') {
