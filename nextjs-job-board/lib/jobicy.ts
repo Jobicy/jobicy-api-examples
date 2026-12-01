@@ -11,9 +11,9 @@ export async function fetchJobicyJobs(filters: JobSearchFilters = {}): Promise<J
 
 export async function fetchJobicyPage(filters: JobSearchFilters = {}, cursor?: string): Promise<JobicyPage> {
   const keyword = filters.keyword?.trim() || "";
-  if ((keyword && (Array.from(keyword).length < 2 || Array.from(keyword).length > 70)) ||
+  if ((keyword && (Array.from(keyword).length < 2 || Array.from(keyword).length > 140)) ||
       (filters.order === "match" && !keyword)) {
-    throw new JobicyFilterError("Use a keyword of 2–70 characters. Relevance ordering requires a keyword.");
+    throw new JobicyFilterError("Use a keyword of 2–140 characters. Relevance ordering requires a keyword.");
   }
   const url = new URL(API_URL);
   url.searchParams.set("count", "12");

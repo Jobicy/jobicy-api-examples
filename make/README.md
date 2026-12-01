@@ -81,4 +81,4 @@ If you extend this integration to retain listings, use the [batch status endpoin
 
 Use the fixed [levels, employment types, employer slug, ordering and expiry fields](../README.md#api-241-filters-and-fields). Keep every effective filter and `order` unchanged on cursor continuation. The public feed has a three-hour publication delay.
 
-In the HTTP module, add query rows for `level=senior`, `type=full-time`, optional `employer` from a returned companySlug, and `order=newest`. For `order=match`, also set `tag` to a 2–70 character query. Preserve these rows in the continuation request. Map `companySlug` and `expiryDate` into optional destination fields; use status checks to reconcile closure.
+In the HTTP module, add query rows for `level=senior`, `type=full-time`, optional `employer` from a returned companySlug, and `order=newest`. For `order=match`, also set `tag` to a 2–140 character query. Preserve these rows in the continuation request. Map `companySlug` and `expiryDate` into optional destination fields; use status checks to reconcile closure.

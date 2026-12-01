@@ -6,13 +6,13 @@ import type { JobicyPage } from "@/types/job";
 
 type SearchParameters = { [key: string]: string | string[] | undefined };
 
-function first(value: string | string[] | undefined): string {
-  return (Array.isArray(value) ? value[0] : value)?.trim().slice(0, 120) || "";
+function first(value: string | string[] | undefined, maximum = 120): string {
+  return Array.from((Array.isArray(value) ? value[0] : value)?.trim() || "").slice(0, maximum).join("");
 }
 
 export default async function Home({ searchParams }: { searchParams: Promise<SearchParameters> }) {
   const parameters = await searchParams;
-  const keyword = first(parameters.q);
+  const keyword = first(parameters.q, 141);
   const geo = first(parameters.geo);
   const industry = first(parameters.industry);
   const level = first(parameters.level);

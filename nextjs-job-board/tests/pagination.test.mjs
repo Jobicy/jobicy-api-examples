@@ -91,3 +91,31 @@ test("Next.js relevance without keywords shows a useful validation message", asy
   assert.match(html, /value="senior" selected/);
   assert.match(html, /value="match" selected/);
 });
+
+test("Next.js preserves 140-character keywords and rejects 141 without truncation", async () => {
+  let requested;
+  const api = load("../lib/jobicy.ts", {}, {
+    fetch: async url => {
+      requested = new URL(url);
+      return new Response(JSON.stringify({ jobs: [], nextCursor: null, hasMore: false }));
+    }
+  });
+  const placeholder = { __esModule: true, default: () => null };
+  const pagination = load("../components/Pagination.tsx");
+  const home = load("../app/page.tsx", {
+    "@/lib/jobicy": api,
+    "@/components/JobCard": placeholder,
+    "@/components/JobFilters": placeholder,
+    "@/components/Pagination": { __esModule: true, ...pagination }
+  });
+  const keyword = "support specialist,support associate,support representative,support agent,customer care".padEnd(140, "x");
+  await home.default({ searchParams: Promise.resolve({ q: keyword }) });
+  assert.equal(requested.searchParams.get("tag"), keyword);
+  requested = null;
+  const html = renderToStaticMarkup(await home.default({ searchParams: Promise.resolve({ q: keyword + "x" }) }));
+  assert.equal(requested, null);
+  assert.match(html, /Update your search/);
+  assert.match(html, /2–140/);
+  const form = load("../components/JobFilters.tsx");
+  assert.match(renderToStaticMarkup(form.default({ keyword, geo: "", industry: "" })), /maxLength="140"/i);
+});

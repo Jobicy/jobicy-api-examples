@@ -84,7 +84,7 @@ REST requests support `level`, `type`, `employer`, and `order` alongside `geo`, 
 - `employer`: the stable `companySlug` returned by a job, with up to ten comma-separated alternatives.
 - `order`: `newest`, `match` (requires `tag`), `title-az`, `title-za`.
 
-Comma-separated alternatives within a filter use OR; different filters use AND. Matching levels/types is exact; unsupported values reject the whole request with HTTP 400. `tag` accepts 2–70 characters. Find dictionaries with `get=locations`, `get=industries`, `get=levels`, and `get=types`.
+Comma-separated alternatives within a filter use OR; different filters use AND. Matching levels/types is exact; unsupported values reject the whole request with HTTP 400. `tag` accepts 2–140 characters. Find dictionaries with `get=locations`, `get=industries`, `get=levels`, and `get=types`.
 
 Jobs include `companySlug`, `expiryDate` (UTC ISO 8601 or null), `jobLevelSlugs`, and `jobTypeSlugs`. A scheduled expiry is not a guarantee that a job remains open until then. Check stored IDs with the free batch status endpoint.
 

@@ -11,7 +11,7 @@ export default function JobFilters({ keyword, geo, industry, level = "", type = 
     <form action="/" className="filters" aria-label="Filter remote jobs">
       <label className="filter-field">
         <span>Role or keyword</span>
-        <input type="search" name="q" defaultValue={keyword} placeholder="Python, design, product" autoComplete="off" minLength={2} maxLength={70} />
+        <input type="search" name="q" defaultValue={keyword} placeholder="Python, design, product" autoComplete="off" minLength={2} maxLength={140} />
       </label>
       <label className="filter-field">
         <span>Location slug</span>

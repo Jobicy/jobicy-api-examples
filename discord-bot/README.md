@@ -32,4 +32,4 @@ If you extend this integration to retain listings, use the [batch status endpoin
 
 ## New REST filters
 
-Set `JOBICY_LEVEL=senior`, `JOBICY_TYPE=full-time`, `JOBICY_EMPLOYER=` (a returned `companySlug`), and `JOBICY_ORDER=newest` in `.env`. These values stay fixed through each traversal. Supported levels/types and CSV rules are in the [API 2.4.1 contract](../README.md#api-241-filters-and-fields). `match` ordering requires `JOBICY_KEYWORDS` (2–70 characters after joining the alternatives). Start a fresh baseline after changing filters. No real messaging credentials are needed for the local client tests.
+Set `JOBICY_LEVEL=senior`, `JOBICY_TYPE=full-time`, `JOBICY_EMPLOYER=` (a returned `companySlug`), and `JOBICY_ORDER=newest` in `.env`. These values stay fixed through each traversal. Supported levels/types and CSV rules are in the [API 2.4.1 contract](../README.md#api-241-filters-and-fields). `match` ordering requires `JOBICY_KEYWORDS` (2–140 characters after joining the alternatives). Start a fresh baseline after changing filters. No real messaging credentials are needed for the local client tests.
